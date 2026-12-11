@@ -2,7 +2,7 @@
   "name": "cisco-3650-to-9300",
   "displayName": "Cisco 3650 vers 9300",
   "description": "Convertit les interfaces d'un Cisco 3650 vers la nomenclature d'un Catalyst 9300.",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "publisher": "elie-ryckelynck",
   "engines": {
     "vscode": "^1.85.0"
@@ -21,6 +21,10 @@
       {
         "command": "cisco3650To9300.convertDocument",
         "title": "Cisco : convertir tout le fichier 3650 vers 9300"
+      },
+      {
+        "command": "cisco3650To9300.cleanInterfaceBlocks",
+        "title": "Cisco : nettoyer les blocs d’interfaces (! → exit)"
       }
     ],
     "menus": {
@@ -33,6 +37,11 @@
         {
           "command": "cisco3650To9300.convertDocument",
           "group": "1_modification@11"
+        },
+        {
+          "command": "cisco3650To9300.cleanInterfaceBlocks",
+          "when": "editorHasSelection",
+          "group": "1_modification@12"
         }
       ]
     },

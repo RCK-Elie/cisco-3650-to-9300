@@ -18,9 +18,29 @@ Les formes complètes et abrégées (`GigabitEthernet` et `Gi`) sont reconnues. 
 
 1. Ouvrir ou coller la configuration dans VS Code.
 2. Sélectionner la partie à convertir, puis faire un clic droit.
-3. Choisir **Cisco : convertir la sélection 3650 vers 9300**.
+3. Choisir **Cisco : convertir la sélection 3650 vers 9300** ou la commande de nettoyage.
 
 La palette de commandes (`Ctrl+Shift+P`) permet aussi de convertir la sélection ou tout le fichier.
+
+### Nettoyage des blocs d’interfaces
+
+La commande **Cisco : nettoyer les blocs d’interfaces (! → exit)** agit uniquement sur la sélection. Elle :
+
+- remplace les lignes contenant uniquement `!` par `exit` ;
+- ajoute une ligne vide avant l’interface suivante ;
+- laisse les `!` présents dans une description ou une autre commande inchangés.
+
+Exemple :
+
+```text
+interface GigabitEthernet1/0/1
+ description Bureau
+exit
+
+interface GigabitEthernet1/0/2
+ description Imprimante
+exit
+```
 
 ## Réglages
 
@@ -34,4 +54,4 @@ Dans les paramètres VS Code, chercher **Cisco 3650 vers 9300** pour modifier :
 
 ## Installation manuelle
 
-Dans VS Code : **Extensions** → menu `…` → **Installer à partir d’un fichier VSIX…**, puis sélectionner `cisco-3650-to-9300-1.0.0.vsix`.
+Dans VS Code : **Extensions** → menu `…` → **Installer à partir d’un fichier VSIX…**, puis sélectionner `cisco-3650-to-9300-1.1.0.vsix`.

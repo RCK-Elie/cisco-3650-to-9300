@@ -63,4 +63,52 @@ function convertCiscoInterfaces(text, options = {}) {
   return { output, converted, warnings: [...new Set(warnings)], sourceLayout };
 }
 
-module.exports = { convertCiscoInterfaces };
+/**
+ * Nettoie une sélection de blocs d'interfaces Cisco :
+ * - remplace uniquement les lignes contenant « ! » par « exit » ;
+ * - ajoute exactement une ligne vide avant l'interface suivante.
+ */
+function cleanCiscoInterfaceBlocks(text) {
+  const eol = text.includes('\r\n') ? '\r\n' : '\n';
+  const hadFinalEol = text.endsWith('\n');
+  const lines = text.split(/\r?\n/);
+  const outputLines = [];
+  let replacedSeparators = 0;
+  let insertedBlankLines = 0;
+
+  for (const sourceLine of lines) {
+    let line = sourceLine;
+    const separator = line.match(/^(\s*)!\s*$/);
+    if (separator) {
+      line = `${separator[1]}exit`;
+      replacedSeparators += 1;
+    }
+
+    if (/^\s*interface\b/i.test(line)) {
+      let previousNonBlank = outputLines.length - 1;
+      while (previousNonBlank >= 0 && /^\s*$/.test(outputLines[previousNonBlank])) {
+        previousNonBlank -= 1;
+      }
+
+      if (previousNonBlank >= 0 && /^\s*exit\s*$/i.test(outputLines[previousNonBlank])) {
+        const existingBlankCount = outputLines.length - previousNonBlank - 1;
+        outputLines.splice(previousNonBlank + 1);
+        outputLines.push('');
+        if (existingBlankCount === 0) {
+          insertedBlankLines += 1;
+        }
+      }
+    }
+
+    outputLines.push(line);
+  }
+
+  let output = outputLines.join(eol);
+  if (!hadFinalEol && output.endsWith(eol)) {
+    output = output.slice(0, -eol.length);
+  }
+
+  return { output, replacedSeparators, insertedBlankLines };
+}
+
+module.exports = { convertCiscoInterfaces, cleanCiscoInterfaceBlocks };

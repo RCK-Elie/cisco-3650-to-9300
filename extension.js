@@ -1,7 +1,7 @@
 'use strict';
 
 const vscode = require('vscode');
-const { convertCiscoInterfaces } = require('./converter');
+const { convertCiscoInterfaces, cleanCiscoInterfaceBlocks } = require('./converter');
 
 function getOptions() {
   const config = vscode.workspace.getConfiguration('cisco3650To9300');
@@ -37,6 +37,30 @@ async function replaceRange(editor, range) {
   );
 }
 
+async function cleanSelectedInterfaceBlocks(editor) {
+  if (editor.selection.isEmpty) {
+    vscode.window.showInformationMessage('Sélectionne d’abord les blocs d’interfaces à nettoyer.');
+    return;
+  }
+
+  const source = editor.document.getText(editor.selection);
+  const result = cleanCiscoInterfaceBlocks(source);
+  if (result.replacedSeparators === 0 && result.insertedBlankLines === 0) {
+    vscode.window.showInformationMessage('Cisco : aucun séparateur « ! » à remplacer dans la sélection.');
+    return;
+  }
+
+  const ok = await editor.edit(editBuilder => editBuilder.replace(editor.selection, result.output));
+  if (!ok) {
+    vscode.window.showErrorMessage('Cisco : le nettoyage de la sélection a échoué.');
+    return;
+  }
+
+  vscode.window.showInformationMessage(
+    `Cisco : ${result.replacedSeparators} séparateur(s) remplacé(s) par « exit » et mise en forme appliquée.`
+  );
+}
+
 function activate(context) {
   context.subscriptions.push(
     vscode.commands.registerTextEditorCommand(
@@ -59,6 +83,10 @@ function activate(context) {
         );
         await replaceRange(editor, fullDocument);
       }
+    ),
+    vscode.commands.registerTextEditorCommand(
+      'cisco3650To9300.cleanInterfaceBlocks',
+      cleanSelectedInterfaceBlocks
     )
   );
 }
