@@ -1,7 +1,11 @@
 'use strict';
 
 const vscode = require('vscode');
-const { convertCiscoInterfaces, cleanCiscoInterfaceBlocks } = require('./converter');
+const {
+  convertCiscoInterfaces,
+  cleanCiscoInterfaceBlocks,
+  appendRemainingPortShutdownRanges
+} = require('./converter');
 
 function getOptions() {
   const config = vscode.workspace.getConfiguration('cisco3650To9300');
@@ -10,20 +14,26 @@ function getOptions() {
     targetStackMember: config.get('targetStackMember', 1),
     sourcePortsPerMember: config.get('sourcePortsPerMember', 24),
     twoGigabitLastPort: config.get('twoGigabitLastPort', 36),
-    targetPortCount: config.get('targetPortCount', 48)
+    targetPortCount: config.get('targetPortCount', 48),
+    shutdownRemainingPorts: config.get('shutdownRemainingPorts', true)
   };
 }
 
-async function replaceRange(editor, range) {
+async function replaceRange(editor, range, completeRemainingPorts = false) {
   const source = editor.document.getText(range);
-  const result = convertCiscoInterfaces(source, getOptions());
+  const options = getOptions();
+  const result = convertCiscoInterfaces(source, options);
 
   if (result.converted === 0) {
     vscode.window.showInformationMessage('Cisco 3650 → 9300 : aucune interface compatible trouvée.');
     return;
   }
 
-  const ok = await editor.edit(editBuilder => editBuilder.replace(range, result.output));
+  const completed = completeRemainingPorts && options.shutdownRemainingPorts
+    ? appendRemainingPortShutdownRanges(result.output, options)
+    : { output: result.output, addedRanges: [] };
+
+  const ok = await editor.edit(editBuilder => editBuilder.replace(range, completed.output));
   if (!ok) {
     vscode.window.showErrorMessage('Cisco 3650 → 9300 : la modification a échoué.');
     return;
@@ -88,7 +98,7 @@ function activate(context) {
           new vscode.Position(0, 0),
           lastLine.range.end
         );
-        await replaceRange(editor, fullDocument);
+        await replaceRange(editor, fullDocument, true);
       }
     ),
     vscode.commands.registerTextEditorCommand(

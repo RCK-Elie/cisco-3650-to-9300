@@ -110,4 +110,79 @@ function cleanCiscoInterfaceBlocks(text) {
   return { output: output.map(({ line, eol }) => line + eol).join(''), replacedSeparators, insertedBlankLines };
 }
 
-module.exports = { convertCiscoInterfaces, cleanCiscoInterfaceBlocks };
+/**
+ * Sur une conversion complète vers un modèle 48 ports, ajoute des ranges en
+ * shutdown pour les ports physiques situés après le dernier port configuré.
+ */
+function appendRemainingPortShutdownRanges(text, options = {}) {
+  const targetStackMember = options.targetStackMember ?? 1;
+  const twoGigabitLastPort = options.twoGigabitLastPort ?? 36;
+  const targetPortCount = options.targetPortCount ?? 48;
+
+  // Cette fonction est volontairement limitée au profil 48 ports demandé.
+  if (targetPortCount !== 48) {
+    return { output: text, addedRanges: [] };
+  }
+
+  let highestPort = 0;
+  for (const line of text.split(/\r?\n/)) {
+    if (!/^\s*interface(?:\s+range)?\s+/i.test(line)) continue;
+
+    const fullReferences = line.matchAll(
+      /(?:TwoGigabitEthernet|TenGigabitEthernet)(\d+)\s*\/\s*0\s*\/\s*(\d+)\b/gi
+    );
+    for (const match of fullReferences) {
+      if (Number(match[1]) === targetStackMember) {
+        highestPort = Math.max(highestPort, Number(match[2]));
+      }
+    }
+
+    // Prend aussi en compte la forme abrégée d'un range : « 1/0/25 - 36 ».
+    const shortRangeEnd = line.match(/-\s*(\d+)\s*$/);
+    if (shortRangeEnd && highestPort > 0) {
+      highestPort = Math.max(highestPort, Number(shortRangeEnd[1]));
+    }
+  }
+
+  if (highestPort < 1 || highestPort >= targetPortCount) {
+    return { output: text, addedRanges: [] };
+  }
+
+  const addedRanges = [];
+  const firstRemainingPort = highestPort + 1;
+  if (firstRemainingPort <= twoGigabitLastPort) {
+    addedRanges.push({
+      type: 'TwoGigabitEthernet',
+      start: firstRemainingPort,
+      end: twoGigabitLastPort
+    });
+  }
+
+  const firstTenGigabitPort = Math.max(firstRemainingPort, twoGigabitLastPort + 1);
+  if (firstTenGigabitPort <= targetPortCount) {
+    addedRanges.push({
+      type: 'TenGigabitEthernet',
+      start: firstTenGigabitPort,
+      end: targetPortCount
+    });
+  }
+
+  const eol = text.includes('\r\n') ? '\r\n' : '\n';
+  const blocks = addedRanges.map(range => [
+    `interface range ${range.type}${targetStackMember}/0/${range.start} - ${range.end}`,
+    ' shutdown',
+    'exit'
+  ].join(eol)).join(eol + eol);
+
+  const separator = text.length === 0
+    ? ''
+    : (text.endsWith(eol + eol) ? '' : (text.endsWith(eol) ? eol : eol + eol));
+
+  return { output: text + separator + blocks, addedRanges };
+}
+
+module.exports = {
+  convertCiscoInterfaces,
+  cleanCiscoInterfaceBlocks,
+  appendRemainingPortShutdownRanges
+};

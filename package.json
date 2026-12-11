@@ -2,7 +2,7 @@
   "name": "cisco-3650-to-9300",
   "displayName": "Cisco 3650 vers 9300",
   "description": "Convertit les interfaces d'un Cisco 3650 vers la nomenclature d'un Catalyst 9300.",
-  "version": "1.1.1",
+  "version": "1.2.0",
   "publisher": "elie-ryckelynck",
   "engines": {
     "vscode": "^1.85.0"
@@ -89,6 +89,11 @@
           "minimum": 1,
           "maximum": 96,
           "description": "Nombre maximal de ports sur le membre cible."
+        },
+        "cisco3650To9300.shutdownRemainingPorts": {
+          "type": "boolean",
+          "default": true,
+          "description": "Lors de la conversion de tout le fichier vers 48 ports, ajoute des interface range en shutdown pour les ports restants."
         }
       }
     }
