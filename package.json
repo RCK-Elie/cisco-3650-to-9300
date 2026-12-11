@@ -1,0 +1,91 @@
+{
+  "name": "cisco-3650-to-9300",
+  "displayName": "Cisco 3650 vers 9300",
+  "description": "Convertit les interfaces d'un Cisco 3650 vers la nomenclature d'un Catalyst 9300.",
+  "version": "1.0.0",
+  "publisher": "elie-ryckelynck",
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "activationEvents": [],
+  "main": "./extension.js",
+  "contributes": {
+    "commands": [
+      {
+        "command": "cisco3650To9300.convertSelection",
+        "title": "Cisco : convertir la sélection 3650 vers 9300"
+      },
+      {
+        "command": "cisco3650To9300.convertDocument",
+        "title": "Cisco : convertir tout le fichier 3650 vers 9300"
+      }
+    ],
+    "menus": {
+      "editor/context": [
+        {
+          "command": "cisco3650To9300.convertSelection",
+          "when": "editorHasSelection",
+          "group": "1_modification@10"
+        },
+        {
+          "command": "cisco3650To9300.convertDocument",
+          "group": "1_modification@11"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "Cisco 3650 vers 9300",
+      "properties": {
+        "cisco3650To9300.targetStackMember": {
+          "type": "integer",
+          "default": 1,
+          "minimum": 1,
+          "description": "Numéro du membre cible sur le Catalyst 9300."
+        },
+        "cisco3650To9300.sourcePortsPerMember": {
+          "type": "integer",
+          "default": 24,
+          "minimum": 1,
+          "maximum": 48,
+          "description": "Nombre de ports par ancien membre de stack (24 par défaut)."
+        },
+        "cisco3650To9300.sourceLayout": {
+          "type": "string",
+          "enum": [
+            "auto",
+            "single-48",
+            "stack-2x24"
+          ],
+          "enumDescriptions": [
+            "Détecte un stack 2x24 dès qu'une interface du membre 2 est présente ; sinon utilise un switch 48 ports.",
+            "Un seul 3650 48 ports : 1/0/1 à 1/0/48.",
+            "Deux 3650 24 ports : 1/0/1 à 1/0/24 puis 2/0/1 à 2/0/24."
+          ],
+          "default": "auto",
+          "description": "Disposition des interfaces sur le Cisco 3650 source."
+        },
+        "cisco3650To9300.twoGigabitLastPort": {
+          "type": "integer",
+          "default": 36,
+          "minimum": 1,
+          "maximum": 48,
+          "description": "Dernier port cible nommé TwoGigabitEthernet. Les ports suivants utilisent TenGigabitEthernet."
+        },
+        "cisco3650To9300.targetPortCount": {
+          "type": "integer",
+          "default": 48,
+          "minimum": 1,
+          "maximum": 96,
+          "description": "Nombre maximal de ports sur le membre cible."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "test": "node --test"
+  },
+  "license": "MIT"
+}

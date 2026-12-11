@@ -1,0 +1,66 @@
+'use strict';
+
+/**
+ * Convertit les références GigabitEthernet d'un stack 3650 vers un 9300.
+ * Membre source 1 : ports 1..N -> ports 1..N
+ * Membre source 2 : ports 1..N -> ports N+1..2N
+ */
+function convertCiscoInterfaces(text, options = {}) {
+  const sourcePortsPerMember = options.sourcePortsPerMember ?? 24;
+  const requestedLayout = options.sourceLayout ?? 'auto';
+  const targetStackMember = options.targetStackMember ?? 1;
+  const twoGigabitLastPort = options.twoGigabitLastPort ?? 36;
+  const targetPortCount = options.targetPortCount ?? 48;
+
+  let converted = 0;
+  const warnings = [];
+
+  const hasSecondMember = /\b(?:GigabitEthernet|Gi)2\s*\/\s*0\s*\/\s*\d+/i.test(text);
+  const sourceLayout = requestedLayout === 'auto'
+    ? (hasSecondMember ? 'stack-2x24' : 'single-48')
+    : requestedLayout;
+
+  // Long et court : GigabitEthernet1/0/1, Gi1/0/1, avec sous-interface éventuelle.
+  const interfacePattern = /\b(?:GigabitEthernet|Gi)(\d+)\s*\/\s*(\d+)\s*\/\s*(\d+)(\.\d+)?\b/gi;
+
+  const output = text.replace(interfacePattern, (original, memberRaw, slotRaw, portRaw, subInterface = '') => {
+    const sourceMember = Number(memberRaw);
+    const slot = Number(slotRaw);
+    const sourcePort = Number(portRaw);
+
+    // On ne touche qu'aux ports cuivre, slot 0, correspondant au mode choisi.
+    const validMember = sourceLayout === 'stack-2x24'
+      ? sourceMember >= 1 && sourceMember <= 2
+      : sourceMember === 1;
+    if (slot !== 0 || !validMember) {
+      return original;
+    }
+
+    const maxSourcePort = sourceLayout === 'stack-2x24'
+      ? sourcePortsPerMember
+      : targetPortCount;
+    if (sourcePort < 1 || sourcePort > maxSourcePort) {
+      warnings.push(`${original} ignorée : port hors plage 1-${maxSourcePort}`);
+      return original;
+    }
+
+    const targetPort = sourceLayout === 'stack-2x24'
+      ? ((sourceMember - 1) * sourcePortsPerMember) + sourcePort
+      : sourcePort;
+    if (targetPort > targetPortCount) {
+      warnings.push(`${original} ignorée : le port cible ${targetPort} dépasse ${targetPortCount}`);
+      return original;
+    }
+
+    const targetType = targetPort <= twoGigabitLastPort
+      ? 'TwoGigabitEthernet'
+      : 'TenGigabitEthernet';
+
+    converted += 1;
+    return `${targetType}${targetStackMember}/0/${targetPort}${subInterface}`;
+  });
+
+  return { output, converted, warnings: [...new Set(warnings)], sourceLayout };
+}
+
+module.exports = { convertCiscoInterfaces };
