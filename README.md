@@ -26,9 +26,11 @@ La palette de commandes (`Ctrl+Shift+P`) permet aussi de convertir la sélection
 
 La commande **Cisco : nettoyer les blocs d’interfaces (! → exit)** agit uniquement sur la sélection. Elle :
 
-- remplace les lignes contenant uniquement `!` par `exit` ;
+- remplace uniquement le `!` non indenté qui termine un bloc d’interface sélectionné par `exit` ;
 - ajoute une ligne vide avant l’interface suivante ;
-- laisse les `!` présents dans une description ou une autre commande inchangés.
+- conserve les séparateurs avant le premier bloc, les séparateurs des autres sections et les `!` indentés.
+
+Sélectionner les blocs depuis le début de la première ligne, en incluant leurs séparateurs de fin.
 
 Exemple :
 
@@ -54,4 +56,4 @@ Dans les paramètres VS Code, chercher **Cisco 3650 vers 9300** pour modifier :
 
 ## Installation manuelle
 
-Dans VS Code : **Extensions** → menu `…` → **Installer à partir d’un fichier VSIX…**, puis sélectionner `cisco-3650-to-9300-1.1.0.vsix`.
+Dans VS Code : **Extensions** → menu `…` → **Installer à partir d’un fichier VSIX…**, puis sélectionner `cisco-3650-to-9300-1.1.1.vsix`.

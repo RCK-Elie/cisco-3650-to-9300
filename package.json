@@ -2,7 +2,7 @@
   "name": "cisco-3650-to-9300",
   "displayName": "Cisco 3650 vers 9300",
   "description": "Convertit les interfaces d'un Cisco 3650 vers la nomenclature d'un Catalyst 9300.",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "publisher": "elie-ryckelynck",
   "engines": {
     "vscode": "^1.85.0"

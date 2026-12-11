@@ -64,51 +64,50 @@ function convertCiscoInterfaces(text, options = {}) {
 }
 
 /**
- * Nettoie une sélection de blocs d'interfaces Cisco :
- * - remplace uniquement les lignes contenant « ! » par « exit » ;
- * - ajoute exactement une ligne vide avant l'interface suivante.
+ * Nettoie les blocs d'interfaces IOS sélectionnés, sans toucher aux séparateurs globaux ou imbriqués.
  */
 function cleanCiscoInterfaceBlocks(text) {
-  const eol = text.includes('\r\n') ? '\r\n' : '\n';
-  const hadFinalEol = text.endsWith('\n');
-  const lines = text.split(/\r?\n/);
-  const outputLines = [];
+  // Garder les fins de ligne originales, y compris si la sélection mélange LF et CRLF.
+  const parts = text.split(/(\r?\n)/);
+  const output = [];
+  let inInterface = false;
+  let closedInterface = false;
+  let lastNonBlank = -1;
   let replacedSeparators = 0;
   let insertedBlankLines = 0;
 
-  for (const sourceLine of lines) {
-    let line = sourceLine;
-    const separator = line.match(/^(\s*)!\s*$/);
-    if (separator) {
-      line = `${separator[1]}exit`;
-      replacedSeparators += 1;
-    }
-
-    if (/^\s*interface\b/i.test(line)) {
-      let previousNonBlank = outputLines.length - 1;
-      while (previousNonBlank >= 0 && /^\s*$/.test(outputLines[previousNonBlank])) {
-        previousNonBlank -= 1;
+  for (let i = 0; i < parts.length; i += 2) {
+    let line = parts[i];
+    const eol = parts[i + 1] ?? '';
+    if (/^interface[ \t]+\S/i.test(line)) {
+      if (closedInterface) {
+        const blankCount = output.length - lastNonBlank - 1;
+        const previousEol = output[lastNonBlank].eol;
+        output.splice(lastNonBlank + 1, blankCount, { line: '', eol: previousEol });
+        if (blankCount === 0) insertedBlankLines += 1;
       }
-
-      if (previousNonBlank >= 0 && /^\s*exit\s*$/i.test(outputLines[previousNonBlank])) {
-        const existingBlankCount = outputLines.length - previousNonBlank - 1;
-        outputLines.splice(previousNonBlank + 1);
-        outputLines.push('');
-        if (existingBlankCount === 0) {
-          insertedBlankLines += 1;
-        }
+      inInterface = true;
+      closedInterface = false;
+    } else if (/^![ \t]*$/.test(line)) {
+      if (inInterface) {
+        line = 'exit';
+        replacedSeparators += 1;
+        inInterface = false;
+        closedInterface = true;
       }
+    } else if (/^exit[ \t]*$/i.test(line) && inInterface) {
+      inInterface = false;
+      closedInterface = true;
+    } else if (/^\S/.test(line) || (!inInterface && /\S/.test(line))) {
+      // Une autre section IOS met fin à la portée du bloc d'interface.
+      inInterface = false;
+      closedInterface = false;
     }
-
-    outputLines.push(line);
+    if (/\S/.test(line)) lastNonBlank = output.length;
+    output.push({ line, eol });
   }
 
-  let output = outputLines.join(eol);
-  if (!hadFinalEol && output.endsWith(eol)) {
-    output = output.slice(0, -eol.length);
-  }
-
-  return { output, replacedSeparators, insertedBlankLines };
+  return { output: output.map(({ line, eol }) => line + eol).join(''), replacedSeparators, insertedBlankLines };
 }
 
 module.exports = { convertCiscoInterfaces, cleanCiscoInterfaceBlocks };

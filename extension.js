@@ -43,10 +43,17 @@ async function cleanSelectedInterfaceBlocks(editor) {
     return;
   }
 
+  const { start, end } = editor.selection;
+  const after = editor.document.lineAt(end.line).text.slice(end.character);
+  if (start.character !== 0 || (end.character !== 0 && /\S/.test(after))) {
+    vscode.window.showInformationMessage('Cisco : sélectionne les blocs à partir du début de leur première ligne.');
+    return;
+  }
+
   const source = editor.document.getText(editor.selection);
   const result = cleanCiscoInterfaceBlocks(source);
-  if (result.replacedSeparators === 0 && result.insertedBlankLines === 0) {
-    vscode.window.showInformationMessage('Cisco : aucun séparateur « ! » à remplacer dans la sélection.');
+  if (result.output === source) {
+    vscode.window.showInformationMessage('Cisco : aucun bloc d’interface à modifier dans la sélection.');
     return;
   }
 
